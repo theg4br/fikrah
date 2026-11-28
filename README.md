@@ -1,10 +1,11 @@
 # FIKRAH
 
-**An Applied AI backend for connected personal knowledge.**
+**Your thoughts, connected.**
 
-FIKRAH helps people turn scattered thoughts into knowledge they can organize,
-connect, and revisit. Users capture notes, explore relationships between ideas,
-search by meaning, and ask questions grounded in their own content.
+FIKRAH is a personal knowledge mobile app that turns notes and voice into
+connected knowledge. It brings quick thoughts, study notes, and ongoing ideas
+into a private workspace where users can organize them, find what matters, and
+discover how they relate.
 
 This repository contains the backend and LLM capabilities supporting the mobile
 application.
@@ -22,31 +23,33 @@ application.
   for visualization.
 - **Personal organization:** manage projects, favorite notes, and private accounts.
 
-## Applied AI approach
+## How FIKRAH works
 
-FIKRAH combines retrieval-augmented generation with structured LLM workflows.
-The focus is integrating model capabilities into a coherent application with
-clear data ownership, predictable state, and recoverable failures.
+### Capture an idea
 
-### Context and grounding
+Write a note or record a thought while it is fresh. Voice is transcribed into
+editable text, so users can review it before saving. Projects keep different
+areas of knowledge organized, and favorites make important notes easy to revisit.
 
-Retrieval is scoped to the user's selected project. Candidate information is
-checked against current application data before it becomes answer context.
-Source references connect generated answers to the user's knowledge.
+### Make it easier to revisit
 
-### Controlled generation
+Notes are saved while processing runs in the background. FIKRAH suggests titles
+and clearer wording, leaving users in control of whether to accept a rewrite.
+Extracted concepts help connect related notes within the same project.
 
-Model outputs are validated before they enter application workflows. Rewrite
-suggestions remain separate from saved content until the user accepts them.
-Prompt definitions, business rules, and model integrations have distinct
-responsibilities.
+### Find and explore
 
-### Reliable processing
+Search by meaning when the exact words are hard to remember. Follow connections
+between related notes, or ask the project chat to summarize and explain saved
+knowledge. Answers include references to relevant notes, and the assistant
+indicates when the available content cannot support an answer.
 
-Background processing separates note saving from enrichment. The system tracks
-processing state, protects newer content from stale work, and supports recovery
-when a dependency fails. Resource controls and operational measurements support
-ongoing reliability and performance work.
+## Built around your knowledge
+
+FIKRAH keeps retrieval and conversations within the selected project. A study
+workspace can hold revision plans and explanations, while a separate project
+collects ideas for something new. Each becomes a collection users can build on
+over time, rather than a list of notes they have to remember to search manually.
 
 ## Architecture
 
@@ -76,11 +79,7 @@ FIKRAH is hosted on **Microsoft Azure** using a containerized deployment and an
 automated delivery workflow. Cloud deployment supports the same backend and
 knowledge-processing capabilities consumed by the mobile application.
 
-## Engineering and documentation
-
-The project includes automated coverage for application behavior, account
-isolation, background processing, and integration boundaries. Maintainable
-modules, explicit contracts, and observable workflows guide development.
+## Documentation
 
 - [Architecture](docs/architecture/layered-modular-architecture.md)
 - [Development configuration](docs/features/local-environment-configuration/overview.md)
