@@ -168,9 +168,11 @@ move LLM inference to Azure: requests use the configured external providers.
 
 ## Development and validation
 
-Use the existing `.venv` when available. Install the hashed development lock:
+Reuse an existing `.venv`, or create one with Python 3.12 if absent. Install the
+hashed development lock:
 
 ```bash
+test -d .venv || python3.12 -m venv .venv
 .venv/bin/python -m pip install --require-hashes -r requirements-dev.txt
 .venv/bin/python -m ruff check app tests scripts infra
 .venv/bin/python -m pytest -q
