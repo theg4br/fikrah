@@ -20,7 +20,7 @@ The selected text model returns a validated structure:
 
 Note content is untrusted input. Product instructions are supplied separately from the serialized note content, and instructions found inside a note are treated as content to analyze rather than instructions to follow.
 
-DeepSeek and OpenRouter use OpenAI-compatible Chat Completions endpoints with JSON output; DeepSeek uses `https://api.deepseek.com`, while OpenRouter uses `https://openrouter.ai/api/v1`. Gemini uses the official Google GenAI Python SDK and Pydantic-backed structured output. Provider credentials are loaded only by the worker process. The mobile API never accepts provider keys or provider selection.
+DeepSeek and OpenRouter use OpenAI-compatible Chat Completions endpoints with JSON output; DeepSeek uses `https://api.deepseek.com`, while OpenRouter uses `https://openrouter.ai/api/v1`. Gemini uses the official Google GenAI Python SDK and Pydantic-backed structured output. API processes load provider credentials for search, chat and transcription; note workers load them for analysis and indexing. The mobile API never accepts provider keys or provider selection.
 
 ## Celery and Durable Dispatch
 
@@ -46,7 +46,7 @@ Required environment variables:
 
 Optional model/dimension variables are listed above; `QDRANT_API_KEY` and `QDRANT_NOTES_COLLECTION` configure secured Qdrant deployments.
 
-Run the combined Celery worker and single Beat scheduler with:
+Run the separate worker queues and a single Beat scheduler with:
 
 ```bash
 docker compose up -d worker dispatcher-worker email-worker vector-worker scheduler
