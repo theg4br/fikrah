@@ -25,31 +25,39 @@ application.
 
 ## How FIKRAH works
 
-### Capture an idea
+**Capture → Understand → Organize → Connect → Retrieve → Discover**
 
-Write a note or record a thought while it is fresh. Voice is transcribed into
-editable text, so users can review it before saving. Projects keep different
-areas of knowledge organized, and favorites make important notes easy to revisit.
+Users save a written note or review a voice transcript before saving it.
+Background processing enriches the note without blocking capture. Projects
+separate areas of knowledge, while search, connections, and chat provide
+different ways to revisit and build on saved ideas.
 
-### Make it easier to revisit
+## LLM and retrieval pipeline
 
-Notes are saved while processing runs in the background. FIKRAH suggests titles
-and clearer wording, leaving users in control of whether to accept a rewrite.
-Extracted concepts help connect related notes within the same project.
+### Note understanding
 
-### Find and explore
+LLM workflows produce structured outputs for title suggestions, refinement
+proposals, and concept extraction. Outputs are schema-validated before use, and
+proposed rewrites require explicit acceptance. Revision and generation checks
+prevent stale processing results from overwriting newer content.
 
-Search by meaning when the exact words are hard to remember. Follow connections
-between related notes, or ask the project chat to summarize and explain saved
-knowledge. Answers include references to relevant notes, and the assistant
-indicates when the available content cannot support an answer.
+### Semantic retrieval and grounded chat
 
-## Built around your knowledge
+Note embeddings support vector similarity search. Retrieval filters candidates
+by account and project, then validates ownership, processing state, and content
+revision against the application database before building context.
 
-FIKRAH keeps retrieval and conversations within the selected project. A study
-workspace can hold revision plans and explanations, while a separate project
-collects ideas for something new. Each becomes a collection users can build on
-over time, rather than a list of notes they have to remember to search manually.
+Retrieval-augmented generation (RAG) combines relevant notes with conversation
+history to answer project questions. The backend validates source references
+and supports streamed answers over Server-Sent Events (SSE), with a final
+persisted response as the authoritative result.
+
+### Connections and integration boundaries
+
+Shared normalized concepts create relationships between notes; graph edges
+represent concept overlap. Prompt
+composition, output contracts, and provider adapters are separate, allowing
+model integrations to change without embedding business rules in SDK calls.
 
 ## Architecture
 
@@ -73,11 +81,30 @@ flowchart LR
 The mobile application owns presentation and device interaction. The backend
 owns authorization, persistence, retrieval, and LLM orchestration.
 
-## Azure
+## Containers and Azure deployment
 
-FIKRAH is hosted on **Microsoft Azure** using a containerized deployment and an
-automated delivery workflow. Cloud deployment supports the same backend and
-knowledge-processing capabilities consumed by the mobile application.
+The backend runs on **Microsoft Azure** as Docker containers orchestrated with
+Docker Compose. API requests, background workers, and scheduled dispatch run
+as separate services. Workers isolate note processing, email delivery, and
+vector maintenance so these workloads do not share a single execution queue.
+
+The deployment uses persistent storage for application and vector data,
+private networking for supporting services, and an HTTPS reverse proxy for
+public traffic. The application image runs as a non-root user; runtime
+credentials are supplied separately from the image.
+
+## CI/CD
+
+**GitHub Actions** validates changes before release:
+
+- Install locked dependencies, lint the code, and build the runtime image.
+- Run the test suite with database and queue integrations.
+- Check migrations, API startup, and background task registration.
+- Deploy the tested image to Azure only after checks pass on a push to `main`,
+  including a pull request merge.
+
+Pull requests and `dev` run CI without deploying. The delivery pipeline verifies
+release artifacts and checks application readiness after installation.
 
 ## Documentation
 
