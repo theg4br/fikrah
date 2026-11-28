@@ -1,10 +1,11 @@
 # FIKRAH
 
-**An Applied AI backend for connected personal knowledge.**
+**Your thoughts, connected.**
 
-FIKRAH helps people turn scattered thoughts into knowledge they can organize,
-connect, and revisit. Users capture notes, explore relationships between ideas,
-search by meaning, and ask questions grounded in their own content.
+FIKRAH is a personal knowledge mobile app that turns notes and voice into
+connected knowledge. It brings quick thoughts, study notes, and ongoing ideas
+into a private workspace where users can organize them, find what matters, and
+discover how they relate.
 
 This repository contains the backend and LLM capabilities supporting the mobile
 application.
@@ -22,31 +23,41 @@ application.
   for visualization.
 - **Personal organization:** manage projects, favorite notes, and private accounts.
 
-## Applied AI approach
+## How FIKRAH works
 
-FIKRAH combines retrieval-augmented generation with structured LLM workflows.
-The focus is integrating model capabilities into a coherent application with
-clear data ownership, predictable state, and recoverable failures.
+**Capture → Understand → Organize → Connect → Retrieve → Discover**
 
-### Context and grounding
+Users save a written note or review a voice transcript before saving it.
+Background processing enriches the note without blocking capture. Projects
+separate areas of knowledge, while search, connections, and chat provide
+different ways to revisit and build on saved ideas.
 
-Retrieval is scoped to the user's selected project. Candidate information is
-checked against current application data before it becomes answer context.
-Source references connect generated answers to the user's knowledge.
+## LLM and retrieval pipeline
 
-### Controlled generation
+### Note understanding
 
-Model outputs are validated before they enter application workflows. Rewrite
-suggestions remain separate from saved content until the user accepts them.
-Prompt definitions, business rules, and model integrations have distinct
-responsibilities.
+LLM workflows produce structured outputs for title suggestions, refinement
+proposals, and concept extraction. Outputs are schema-validated before use, and
+proposed rewrites require explicit acceptance. Revision and generation checks
+prevent stale processing results from overwriting newer content.
 
-### Reliable processing
+### Semantic retrieval and grounded chat
 
-Background processing separates note saving from enrichment. The system tracks
-processing state, protects newer content from stale work, and supports recovery
-when a dependency fails. Resource controls and operational measurements support
-ongoing reliability and performance work.
+Note embeddings support vector similarity search. Retrieval filters candidates
+by account and project, then validates ownership, processing state, and content
+revision against the application database before building context.
+
+Retrieval-augmented generation (RAG) combines relevant notes with conversation
+history to answer project questions. The backend validates source references
+and supports streamed answers over Server-Sent Events (SSE), with a final
+persisted response as the authoritative result.
+
+### Connections and integration boundaries
+
+Shared normalized concepts create relationships between notes; graph edges
+represent concept overlap. Prompt
+composition, output contracts, and provider adapters are separate, allowing
+model integrations to change without embedding business rules in SDK calls.
 
 ## Architecture
 
@@ -70,17 +81,32 @@ flowchart LR
 The mobile application owns presentation and device interaction. The backend
 owns authorization, persistence, retrieval, and LLM orchestration.
 
-## Azure
+## Containers and Azure deployment
 
-FIKRAH is hosted on **Microsoft Azure** using a containerized deployment and an
-automated delivery workflow. Cloud deployment supports the same backend and
-knowledge-processing capabilities consumed by the mobile application.
+The backend runs on **Microsoft Azure** as Docker containers orchestrated with
+Docker Compose. API requests, background workers, and scheduled dispatch run
+as separate services. Workers isolate note processing, email delivery, and
+vector maintenance so these workloads do not share a single execution queue.
 
-## Engineering and documentation
+The deployment uses persistent storage for application and vector data,
+private networking for supporting services, and an HTTPS reverse proxy for
+public traffic. The application image runs as a non-root user; runtime
+credentials are supplied separately from the image.
 
-The project includes automated coverage for application behavior, account
-isolation, background processing, and integration boundaries. Maintainable
-modules, explicit contracts, and observable workflows guide development.
+## CI/CD
+
+**GitHub Actions** validates changes before release:
+
+- Install locked dependencies, lint the code, and build the runtime image.
+- Run the test suite with database and queue integrations.
+- Check migrations, API startup, and background task registration.
+- Deploy the tested image to Azure only after checks pass on a push to `main`,
+  including a pull request merge.
+
+Pull requests and `dev` run CI without deploying. The delivery pipeline verifies
+release artifacts and checks application readiness after installation.
+
+## Documentation
 
 - [Architecture](docs/architecture/layered-modular-architecture.md)
 - [Development configuration](docs/features/local-environment-configuration/overview.md)
