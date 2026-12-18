@@ -147,7 +147,11 @@ async def test_google_login_succeeds_when_welcome_email_is_deferred(outbox_case)
 
 
 @pytest.mark.asyncio
-async def test_email_delivery_logs_safe_smtp_failure_metadata(outbox_case, caplog):
+async def test_email_delivery_logs_safe_smtp_failure_metadata(
+    outbox_case, caplog, monkeypatch
+):
+    from app.services import email_delivery_service
+
     sessions, auth, _, state = outbox_case
 
     class FakeSmtpError(Exception):
@@ -160,6 +164,7 @@ async def test_email_delivery_logs_safe_smtp_failure_metadata(outbox_case, caplo
         return None
 
     sender = EmailDeliveryService(failing_action, noop_welcome, reveal_email_token)
+    monkeypatch.setattr(email_delivery_service.logger, "disabled", False)
     async with sessions() as db:
         state["db"] = db
         await auth.register(
