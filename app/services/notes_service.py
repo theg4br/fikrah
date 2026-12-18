@@ -142,12 +142,28 @@ class NoteService:
     async def list_project_notes(
         self, db: AsyncSession, user_id: UUID, project_id: UUID,
         *, is_favorite: bool | None = None,
+        limit: int | None = None,
+        offset: int = 0,
     ) -> list[NoteResult]:
-        await self._owned_project(db, user_id, project_id)
-        notes = await self._repository.list_for_project(
-            db, user_id, project_id, is_favorite=is_favorite
+        notes, _ = await self.list_project_notes_page(
+            db, user_id, project_id, is_favorite=is_favorite, limit=limit, offset=offset
         )
-        return [self._result(note) for note in notes]
+        return notes
+
+    async def list_project_notes_page(
+        self, db: AsyncSession, user_id: UUID, project_id: UUID,
+        *, is_favorite: bool | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+    ) -> tuple[list[NoteResult], bool]:
+        await self._owned_project(db, user_id, project_id)
+        fetch_limit = limit + 1 if limit is not None else None
+        notes = await self._repository.list_for_project(
+            db, user_id, project_id, is_favorite=is_favorite, limit=fetch_limit, offset=offset
+        )
+        has_more = limit is not None and len(notes) > limit
+        page = notes[:limit] if limit is not None else notes
+        return [self._result(note) for note in page], has_more
 
     async def set_favorite(
         self, db: AsyncSession, user_id: UUID, note_id: UUID, is_favorite: bool

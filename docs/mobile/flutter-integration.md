@@ -8,7 +8,7 @@ Obtain these values from the backend/platform owners:
 
 | Value | Owner / meaning |
 | --- | --- |
-| API base origin | Reachable API server, without an appended `/v1`; currently local development uses port 8000. |
+| API base origin | Reachable API server without an appended `/v1`: `https://fikrah-api-23107c84.austriaeast.cloudapp.azure.com` for the deployed Azure API; local development uses port 8000. |
 | Google backend audience/client ID | Must match backend `GOOGLE_CLIENT_ID`; native platform registration is coordinated separately. It is not a client secret. |
 | Legacy verification/reset link routing (OTP does not need it) | HTTPS destination, app association and action routing; not finalized. |
 | API version/revision | Match running environment with this handbook; an old local container can expose an older contract. |
@@ -23,7 +23,7 @@ Never place `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, database passwords, JWT sign
 | Android Emulator on that machine | `http://10.0.2.2:8000`; this address aliases the host loopback. [Android documentation](https://developer.android.com/studio/run/emulator-networking-address). |
 | Physical device | Obtain a reachable development endpoint or an agreed device-forwarding setup; device `localhost` is the device itself. |
 | iOS simulator | Use an endpoint reachable from the Mac running it; a backend on another machine is not that simulator's localhost. |
-| Production | Agreed HTTPS API origin. No production host/domain is assigned by this document. |
+| Deployed Azure API | `https://fikrah-api-23107c84.austriaeast.cloudapp.azure.com`; use normal TLS verification and Bearer tokens. |
 
 Current Compose publishes port 8000 only on host loopback. Entering the host's LAN IP on a phone does not by itself make that binding accessible. Coordinate access instead of exposing PostgreSQL/Redis/Qdrant or disabling transport verification.
 

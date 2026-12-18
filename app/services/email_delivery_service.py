@@ -70,9 +70,14 @@ class EmailDeliveryService:
             else:
                 raise EmailDeliveryError
             success = True
-        except EmailDeliveryError:
+        except EmailDeliveryError as error:
+            cause = error.__cause__
             logger.warning(
-                "Account email deferred: delivery=%s purpose=%s", delivery_id, purpose
+                "Account email deferred: delivery=%s purpose=%s error_type=%s smtp_code=%s",
+                delivery_id,
+                purpose,
+                type(cause).__name__ if cause is not None else type(error).__name__,
+                getattr(cause, "code", None),
             )
 
         async with db.begin():

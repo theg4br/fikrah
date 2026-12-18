@@ -144,3 +144,47 @@ async def test_google_login_succeeds_when_welcome_email_is_deferred(outbox_case)
         delivery = await db.scalar(select(EmailDelivery))
         assert delivery.purpose == "welcome"
         assert delivery.sent_at is None
+
+
+@pytest.mark.asyncio
+async def test_email_delivery_logs_safe_smtp_failure_metadata(
+    outbox_case, caplog, monkeypatch
+):
+    from app.services import email_delivery_service
+
+    sessions, auth, _, state = outbox_case
+
+    class FakeSmtpError(Exception):
+        code = 535
+
+    async def failing_action(_email, _token, _purpose):
+        raise EmailDeliveryError from FakeSmtpError("sensitive-secret-value")
+
+    async def noop_welcome(_email):
+        return None
+
+    sender = EmailDeliveryService(failing_action, noop_welcome, reveal_email_token)
+    monkeypatch.setattr(email_delivery_service.logger, "disabled", False)
+    async with sessions() as db:
+        state["db"] = db
+        await auth.register(
+            RegisterAccount(
+                name="Log Test User",
+                email="log-test@example.com",
+                password="a safe password for log testing",
+            ),
+            db,
+        )
+        delivery = await db.scalar(
+            select(EmailDelivery).where(EmailDelivery.purpose == "verify_email")
+        )
+        delivery.next_attempt_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        delivery_id = delivery.id
+        await db.commit()
+        with caplog.at_level("WARNING", logger="app.services.email_delivery_service"):
+            assert not await sender.deliver(db, delivery_id)
+
+    assert "error_type=FakeSmtpError" in caplog.text
+    assert "smtp_code=535" in caplog.text
+    assert "sensitive-secret-value" not in caplog.text
+    assert "log-test@example.com" not in caplog.text
