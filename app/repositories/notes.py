@@ -72,11 +72,18 @@ class NoteRepository:
     async def list_for_project(
         self, db: AsyncSession, user_id: UUID, project_id: UUID,
         *, is_favorite: bool | None = None,
+        limit: int | None = None,
+        offset: int = 0,
     ) -> list[Note]:
         query = select(Note).where(Note.user_id == user_id, Note.project_id == project_id)
         if is_favorite is not None:
             query = query.where(Note.is_favorite == is_favorite)
-        result = await db.scalars(query.order_by(Note.updated_at.desc(), Note.id))
+        query = query.order_by(Note.updated_at.desc(), Note.id)
+        if offset > 0:
+            query = query.offset(offset)
+        if limit is not None:
+            query = query.limit(limit)
+        result = await db.scalars(query)
         return list(result)
 
     async def set_favorite(self, db: AsyncSession, note: Note, value: bool) -> None:
