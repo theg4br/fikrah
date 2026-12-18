@@ -12,7 +12,7 @@ Each entry states what the operation does, why/when mobile calls it, its inputs 
 - JSON request schema violations return `422`. Any request can be rejected by the body cap with `413`.
 - Protected routes can return `401`; routes with UUID path parameters can return `422`.
 - Failure lists below add operation-specific cases to those common failures. Unexpected database/server failures remain possible; the client must have a generic fallback.
-- Resource lists have no pagination/sorting/filter query contract unless an entry explicitly says otherwise. Do not send a guessed `page`, `cursor` or `user_id`.
+- Resource lists have no pagination/sorting/filter query contract unless an entry explicitly says otherwise (see `N02` for optional note pagination). Do not send a guessed `page`, `cursor` or `user_id`.
 - Examples use placeholder text/IDs. Copy the **shape**, not example credentials.
 
 ## A. Authentication
@@ -303,12 +303,12 @@ Key scope is the authenticated user, not one project. The fingerprint includes p
 
 ### N02 — GET /v1/projects/{project_id}/notes
 
-- **Protected. Purpose:** list all saved notes for a project, including pending/failed ones.
-- **When/why:** open/refresh project notes.
-- **Input:** project UUID; optional query `is_favorite=true` or `is_favorite=false`. Omit it for all notes. No body.
-- **Success:** `200` → full `NoteView[]`, ordered by updated time descending then ID. Empty array is valid.
-- **Additional failures:** `404` project; `422` invalid boolean query.
-- **Behavior:** filtering happens in owned-project SQL, not on a partial mobile collection. Full content/proposals are returned; no summary-only/pagination API. Favorite changes preserve timestamps and do not reorder notes.
+- **Protected. Purpose:** list saved notes for a project, including pending/failed ones, with optional pagination.
+- **When/why:** open/refresh project notes or load the next page.
+- **Input:** project UUID; optional query `is_favorite=true` or `is_favorite=false`; optional `limit` (`1..100`) and `offset` (`>= 0`, default `0`). Omit `limit` for an unbounded list. No body.
+- **Success:** `200` → `NoteView[]`, ordered by updated time descending then ID. Response header `X-Has-More` is `true` when additional notes exist beyond the returned page, or `false` otherwise. Empty array is valid.
+- **Additional failures:** `404` project; `422` invalid query parameter values.
+- **Behavior:** filtering and pagination happen in owned-project SQL, not on a partial mobile collection. Full content/proposals are returned. When `limit` is omitted, all matching notes from `offset` are returned with `X-Has-More: false`. Favorite changes preserve timestamps and do not reorder notes.
 
 ### N03 — GET /v1/notes/{note_id}
 

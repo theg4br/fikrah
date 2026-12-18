@@ -4,7 +4,7 @@ from collections.abc import Awaitable
 from typing import Annotated, TypeVar
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, Response, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 
 from app.api.deps import AuthenticatedUser, Db, LLMRequestBudget, NoteServiceDependency
 from app.contracts.note_results import NoteResult
@@ -98,12 +98,18 @@ async def list_project_notes(
     project_id: UUID,
     user: AuthenticatedUser,
     db: Db,
+    response: Response,
     service: NoteServiceDependency,
     is_favorite: bool | None = None,
+    limit: Annotated[int | None, Query(ge=1, le=100)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[NoteView]:
-    notes = await _execute(
-        service.list_project_notes(db, user.id, project_id, is_favorite=is_favorite)
+    notes, has_more = await _execute(
+        service.list_project_notes_page(
+            db, user.id, project_id, is_favorite=is_favorite, limit=limit, offset=offset
+        )
     )
+    response.headers["X-Has-More"] = "true" if has_more else "false"
     return [_note_view(note) for note in notes]
 
 

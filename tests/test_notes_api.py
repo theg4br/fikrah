@@ -455,3 +455,80 @@ async def test_llm_budget_and_repeated_processing_retry(note_api, monkeypatch):
     assert (await client.get(f"/v1/notes/{note['id']}", headers=headers)).status_code == 200
     async with sessions() as db:
         assert await db.scalar(select(func.count(NoteProcessingJob.id))) == 1
+
+
+@pytest.mark.asyncio
+async def test_list_project_notes_optional_pagination(
+    note_api: tuple[AsyncClient, async_sessionmaker[AsyncSession], UUID, UUID, UUID, UUID, str, str]
+) -> None:
+    client, sessions, owner_id, _, project_id, _, owner_token, _ = note_api
+    headers = {"Authorization": f"Bearer {owner_token}"}
+    base_time = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
+    note_ids: list[str] = []
+    async with sessions() as db:
+        for index in range(5):
+            note = Note(
+                user_id=owner_id,
+                project_id=project_id,
+                title=f"Note {index}",
+                content=f"Content {index}",
+                is_favorite=(index % 2 == 0),
+                created_at=base_time.replace(minute=index),
+                updated_at=base_time.replace(minute=index),
+            )
+            db.add(note)
+            await db.flush()
+            note_ids.append(str(note.id))
+        await db.commit()
+
+    expected_order = list(reversed(note_ids))
+
+    unbounded = await client.get(f"/v1/projects/{project_id}/notes", headers=headers)
+    assert unbounded.status_code == 200
+    assert unbounded.headers["x-has-more"] == "false"
+    assert [row["id"] for row in unbounded.json()] == expected_order
+
+    page_1 = await client.get(
+        f"/v1/projects/{project_id}/notes?limit=2&offset=0", headers=headers
+    )
+    assert page_1.status_code == 200
+    assert page_1.headers["x-has-more"] == "true"
+    assert [row["id"] for row in page_1.json()] == expected_order[:2]
+
+    page_2 = await client.get(
+        f"/v1/projects/{project_id}/notes?limit=2&offset=2", headers=headers
+    )
+    assert page_2.status_code == 200
+    assert page_2.headers["x-has-more"] == "true"
+    assert [row["id"] for row in page_2.json()] == expected_order[2:4]
+
+    page_3 = await client.get(
+        f"/v1/projects/{project_id}/notes?limit=2&offset=4", headers=headers
+    )
+    assert page_3.status_code == 200
+    assert page_3.headers["x-has-more"] == "false"
+    assert [row["id"] for row in page_3.json()] == expected_order[4:]
+
+    offset_only = await client.get(
+        f"/v1/projects/{project_id}/notes?offset=3", headers=headers
+    )
+    assert offset_only.status_code == 200
+    assert offset_only.headers["x-has-more"] == "false"
+    assert [row["id"] for row in offset_only.json()] == expected_order[3:]
+
+    favorites_page = await client.get(
+        f"/v1/projects/{project_id}/notes?is_favorite=true&limit=2&offset=0",
+        headers=headers,
+    )
+    assert favorites_page.status_code == 200
+    assert favorites_page.headers["x-has-more"] == "true"
+    assert [row["id"] for row in favorites_page.json()] == [
+        expected_order[0],
+        expected_order[2],
+    ]
+
+    for invalid_query in ("limit=0", "limit=101", "offset=-1"):
+        invalid = await client.get(
+            f"/v1/projects/{project_id}/notes?{invalid_query}", headers=headers
+        )
+        assert invalid.status_code == 422
