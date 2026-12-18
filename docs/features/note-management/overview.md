@@ -27,7 +27,7 @@ All routes require `Authorization: Bearer <access_token>`.
 | Endpoint | Purpose and timing | Request | Response |
 | --- | --- | --- | --- |
 | `POST /v1/projects/{project_id}/notes` | Save captured text and begin processing. | `{ "content": "...", "title": "optional" }` plus `Idempotency-Key` header. | `201` with note ID, project, title, text, revision, processing state, and timestamps. |
-| `GET /v1/projects/{project_id}/notes` | Load all notes when opening or refreshing a project. | Project ID in path. No pagination initially. | Notes ordered by most recently updated. |
+| `GET /v1/projects/{project_id}/notes` | Load notes when opening, refreshing, or paginating a project. | Project ID in path; optional `is_favorite`, `limit` (`1..100`), and `offset` (`>= 0`, default `0`). Omit `limit` to return all notes. | `200` with `NoteView[]` ordered by most recently updated, plus `X-Has-More: true\|false` header. |
 | `GET /v1/notes/{note_id}` | Load a note and poll processing state. | Note ID in path. | Current note fields, concepts, optional refinement proposal, revision, processing generation, and state. |
 | `PATCH /v1/notes/{note_id}` | Save content/title edits and reprocess. | At least one of `content` or `title`. Sending `title: null` clears it so LLM can generate a title. | Updated note at a new revision and `queued` state. |
 | `DELETE /v1/notes/{note_id}` | Delete a note and its links. | Note ID in path. | `204`; vector cleanup proceeds asynchronously. |
